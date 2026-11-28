@@ -13,6 +13,30 @@ const PALETTE = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2', '#64d2ff
 const ROLE_TXT = { member: 'Thành viên: xem, upload, tạo album', viewer: 'Chỉ xem và tải về', admin: 'Quản trị (toàn quyền)' };
 
 const S = { me: null, groups: [], group: null, albums: [], trash: 0, album: null, items: [], sel: new Set(), selecting: false, view: '', gallery: null, linksGroup: 0 };
+// kiểu xem (lưới / danh sách) và sắp xếp: nhớ trên máy này
+const SORTS = {
+  taken: { label: 'Ngày chụp', key: it => it.taken_at || it.created_at, month: it => it.taken_at || it.created_at },
+  upload: { label: 'Thời gian upload', key: it => it.created_at, month: it => it.created_at },
+  name: { label: 'Tên file', key: it => it.filename, month: null },
+};
+const VIEW = {
+  get mode() { return localStorage.mpView === 'list' ? 'list' : 'grid'; },
+  set mode(v) { localStorage.mpView = v; },
+  get sort() { return SORTS[localStorage.mpSortBy] ? localStorage.mpSortBy : 'taken'; },
+  get desc() { return localStorage.mpSortDir !== 'asc'; },
+  set(by, desc) { localStorage.mpSortBy = by; localStorage.mpSortDir = desc ? 'desc' : 'asc'; },
+};
+const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+function sortItems(items) {
+  if (S.view === 'trash') return items; // thùng rác: mới xóa trước
+  const s = SORTS[VIEW.sort], dir = VIEW.desc ? -1 : 1;
+  return items.sort((a, b) => {
+    const ka = s.key(a), kb = s.key(b);
+    const c = typeof ka === 'string' ? collator.compare(ka, kb) : ka - kb;
+    return (c || collator.compare(a.filename, b.filename)) * dir;
+  });
+}
+
 const isAdmin = () => S.me && S.me.role === 'admin';
 const canWrite = () => S.me && S.me.role !== 'viewer';
 
@@ -266,7 +290,7 @@ async function showAlbum(id) {
   S.view = 'album';
   $('#view').innerHTML = '<p class="empty">Đang tải…</p>';
   const r = await get('/api/items?album=' + id);
-  S.album = r.album; S.items = r.items;
+  S.album = r.album; S.items = sortItems(r.items);
   if (!S.group || S.group.id !== r.group.id || !S.albums.some(a => a.id === id)) await loadAlbums(r.group.id);
   S.group = r.group;
   setChip(S.group);
@@ -350,34 +374,87 @@ async function showTools() {
 
 // ---------- lưới
 
-function monthKey(it) {
-  const t = it.taken_at || it.created_at;
+function monthKey(t) {
   const d = new Date(t * 1000);
   return d.getFullYear() * 100 + d.getMonth() + 1;
 }
 
+const isDesktop = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+// thanh công cụ của album: sắp xếp + kiểu xem
+function toolbar() {
+  if (S.view !== 'album') return '';
+  const s = SORTS[VIEW.sort];
+  const dirTxt = VIEW.sort === 'name' ? (VIEW.desc ? 'Z → A' : 'A → Z') : (VIEW.desc ? 'mới trước' : 'cũ trước');
+  return `<div class="tbar">
+    <button id="sortBtn" class="tb" title="Sắp xếp">⇅ ${esc(s.label)} · ${dirTxt}</button>
+    <span class="seg"><button class="tb${VIEW.mode === 'grid' ? ' on' : ''}" data-vm="grid" title="Lưới">▦</button><button class="tb${VIEW.mode === 'list' ? ' on' : ''}" data-vm="list" title="Danh sách, chi tiết">☰</button></span>
+  </div>`;
+}
+
+function sortSheet() {
+  const opt = (by, desc, txt) => `<button class="albumPick${VIEW.sort === by && VIEW.desc === desc ? ' on' : ''}" data-by="${by}" data-desc="${desc ? 1 : 0}">${txt}</button>`;
+  sheet(`<h3>Sắp xếp</h3><div class="pickList">
+    ${opt('taken', true, 'Ngày chụp · mới trước')}${opt('taken', false, 'Ngày chụp · cũ trước')}
+    ${opt('upload', true, 'Thời gian upload · mới trước')}${opt('upload', false, 'Thời gian upload · cũ trước')}
+    ${opt('name', false, 'Tên file · A → Z')}${opt('name', true, 'Tên file · Z → A')}
+    </div>`, b => {
+    b.querySelectorAll('[data-by]').forEach(x => x.onclick = () => {
+      closeSheet();
+      VIEW.set(x.dataset.by, x.dataset.desc === '1');
+      sortItems(S.items); renderGrid();
+    });
+  });
+}
+
+function itemMeta(it) {
+  const e = it.exif || {};
+  const dims = it.width ? `${it.width}×${it.height}` : '';
+  return {
+    size: [human(it.size), dims, it.kind === 'video' ? fmtDur(it.duration) : '', it.live ? (it.live.embedded ? 'Motion Photo' : 'Live Photo') : ''].filter(Boolean).join(' · '),
+    shot: [fmtDate(it.taken_at), [e.make, e.model].filter(Boolean).join(' ')].filter(Boolean).join(' · '),
+    up: [it.uploader, fmtDate(it.created_at)].filter(Boolean).join(' · '),
+  };
+}
+
 function renderGrid(emptyMsg) {
   if (!S.items.length) {
-    $('#view').innerHTML = `<p class="empty">${esc(emptyMsg || 'Album trống. Bấm "＋ Tải lên" để thêm ảnh, video.')}</p>`;
+    const hint = canWrite() && isDesktop() ? 'Album trống. Kéo thả ảnh, video (hoặc cả thư mục) vào đây, hoặc bấm "＋ Tải lên".' : 'Album trống. Bấm "＋ Tải lên" để thêm ảnh, video.';
+    $('#view').innerHTML = `<p class="empty">${esc(emptyMsg || hint)}</p>`;
     return;
   }
-  let html = '', cur = null;
+  const list = VIEW.mode === 'list' && S.view !== 'trash';
+  const monthOf = S.view === 'trash' ? null : SORTS[VIEW.sort].month;
+  let html = toolbar(), cur = null;
   S.items.forEach((it, i) => {
-    const mk = S.view === 'trash' ? 0 : monthKey(it);
-    if (mk !== cur) {
-      if (cur !== null) html += '</div>';
-      if (S.view !== 'trash') html += `<h4 class="month">Tháng ${mk % 100}/${Math.floor(mk / 100)}</h4>`;
-      html += '<div class="grid">';
+    const mk = monthOf ? monthKey(monthOf(it)) : 0;
+    if (mk !== cur || i === 0) {
+      if (i > 0) html += '</div>';
+      if (monthOf) html += `<h4 class="month">Tháng ${mk % 100}/${Math.floor(mk / 100)}</h4>`;
+      html += `<div class="${list ? 'list' : 'grid'}">`;
       cur = mk;
     }
     const badge = it.kind === 'video' ? `<span class="badge">▶ ${fmtDur(it.duration)}</span>` : (it.live ? '<span class="badge">◉ LIVE</span>' : '');
     const warn = it.verified === -1 ? '<span class="warn" title="SHA-256 không khớp">⚠</span>' : '';
-    html += `<div class="cell${S.sel.has(it.id) ? ' sel' : ''}" data-i="${i}">
-      ${it.thumb ? `<img src="${esc(it.thumb)}" loading="lazy" alt="">` : `<span class="noimg">${it.kind === 'video' ? '🎬' : '🖼'}<small>${esc(it.filename)}</small></span>`}
-      ${badge}${warn}<span class="check">✓</span></div>`;
+    const pic = it.thumb ? `<img src="${esc(it.thumb)}" loading="lazy" alt="">` : `<span class="noimg">${it.kind === 'video' ? '🎬' : '🖼'}<small>${esc(it.filename)}</small></span>`;
+    if (list) {
+      const m = itemMeta(it);
+      html += `<div class="cell row${S.sel.has(it.id) ? ' sel' : ''}" data-i="${i}">
+        <div class="rthumb">${pic}${badge}</div>
+        <div class="rinfo"><b class="rname" title="${esc(it.filename)}">${esc(it.filename)}${warn}</b>
+          <span class="rmeta">${esc(m.size)}</span>
+          <span class="rmeta">${m.shot ? '📷 ' + esc(m.shot) : ''}</span>
+          <span class="rmeta">${m.up ? '⬆ ' + esc(m.up) : ''}</span></div>
+        <span class="check">✓</span></div>`;
+    } else {
+      html += `<div class="cell${S.sel.has(it.id) ? ' sel' : ''}" data-i="${i}">${pic}${badge}${warn}<span class="check">✓</span></div>`;
+    }
   });
   html += '</div>';
   $('#view').innerHTML = html;
+  const sb = $('#sortBtn');
+  if (sb) sb.onclick = sortSheet;
+  document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => { VIEW.mode = b.dataset.vm; renderGrid(); });
   HEIC.fixItems(S.items); // HEIC chưa có thumbnail: giải mã trên máy này rồi gửi lên S3
 }
 
@@ -621,6 +698,78 @@ $('#picker').onchange = e => {
   $('#uploads').hidden = false; $('#uploads').classList.remove('min');
 };
 
+// ---------- kéo thả để upload (máy tính): file lẻ hoặc cả thư mục, thả vào bất kỳ đâu trên trang
+
+const MEDIA_EXT = /\.(jpe?g|png|gif|webp|avif|heic|heif|hif|dng|tiff?|bmp|mov|mp4|m4v|3gp|mkv|webm|avi)$/i;
+const isMedia = f => !/^\./.test(f.name) && (/^(image|video)\//.test(f.type) || MEDIA_EXT.test(f.name));
+const dragHasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+const canDrop = () => canWrite() && (S.view === 'album' || S.view === 'albums') && !S.selecting && $('#sheet').hidden;
+let dragDepth = 0;
+
+function showDrop(on) {
+  const d = $('#drop');
+  d.hidden = !on;
+  if (on) d.querySelector('b').textContent = S.view === 'album' && S.album
+    ? `Thả để tải lên album "${S.album.name}"` : 'Thả để tải lên (chọn album sau)';
+}
+window.addEventListener('dragenter', e => {
+  if (!dragHasFiles(e) || !canDrop()) return;
+  e.preventDefault();
+  if (dragDepth++ === 0) showDrop(true);
+});
+window.addEventListener('dragover', e => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault(); // không cho trình duyệt mở file khi thả nhầm
+  e.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none';
+});
+window.addEventListener('dragleave', e => {
+  if (!dragHasFiles(e) || dragDepth === 0) return;
+  if (--dragDepth === 0) showDrop(false);
+});
+window.addEventListener('drop', e => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0; showDrop(false);
+  if (!canDrop()) return toast(canWrite() ? 'Mở một album rồi thả file vào' : 'Link chỉ xem, không tải lên được');
+  // lấy entry NGAY trong sự kiện drop (sau await thì DataTransfer không còn đọc được)
+  const entries = Array.from(e.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const plain = Array.from(e.dataTransfer.files || []);
+  (async () => {
+    const all = entries.length ? await readEntries(entries) : plain;
+    const files = all.filter(isMedia);
+    if (!files.length) return toast('Không có file ảnh / video');
+    if (all.length > files.length) toast(`Bỏ qua ${all.length - files.length} file không phải ảnh / video`, 3500);
+    await startUpload(files);
+  })().catch(err => toast(err.message));
+});
+
+// đọc đệ quy thư mục được thả vào
+async function readEntries(entries) {
+  const out = [];
+  const walk = async ent => {
+    if (ent.isFile) { out.push(await new Promise((res, rej) => ent.file(res, rej))); return; }
+    if (!ent.isDirectory) return;
+    const reader = ent.createReader();
+    for (;;) {
+      const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) break;
+      for (const b of batch) await walk(b);
+    }
+  };
+  for (const ent of entries) await walk(ent).catch(() => {});
+  return out;
+}
+
+async function startUpload(files) {
+  if (!isAdmin() && !WHO.name && !await askName(true)) return;
+  let aid = S.view === 'album' && S.album ? S.album.id : null;
+  if (!aid) { aid = await pickAlbum(`Tải ${files.length} file lên album`); if (!aid) return; }
+  HEIC.preload();
+  UP.add(files, aid);
+  $('#uploads').hidden = false; $('#uploads').classList.remove('min');
+  toast(`Đang tải lên ${files.length} file`);
+}
+
 let renderT = null;
 UP.onChange = () => { if (!renderT) renderT = requestAnimationFrame(() => { renderT = null; renderUploads(); }); };
 let refreshT = null;
@@ -628,7 +777,7 @@ UP.onItemDone = () => {
   clearTimeout(refreshT);
   refreshT = setTimeout(async () => {
     try {
-      if (S.view === 'album' && S.album) { const r = await get('/api/items?album=' + S.album.id); if (!S.selecting) { S.items = r.items; renderGrid(); } }
+      if (S.view === 'album' && S.album) { const r = await get('/api/items?album=' + S.album.id); if (!S.selecting) { S.items = sortItems(r.items); renderGrid(); } }
       if (S.group) await loadAlbums(S.group.id);
     } catch (e) {}
   }, 800);
