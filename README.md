@@ -47,6 +47,9 @@ admin by creating **groups** and sending each group one shareable link.
   admin-only **Archive** group, from which albums can be moved to another group.
 
 ### Uploads that keep the original
+- **Drag and drop** on a computer: drop photos, videos or **whole folders** (sub-folders included) anywhere on
+  an album page to upload them there; non-media files are skipped. On phones, the "＋" upload button opens the
+  photo library.
 - The browser uploads **directly to S3** with presigned URLs; files never pass through the server.
 - Large files (up to 50 GB) are split into parts uploaded in parallel, retried automatically, and **resume** after
   a dropped connection or page reload (pick the same file again).
@@ -57,7 +60,13 @@ admin by creating **groups** and sending each group one shareable link.
 - The screen is kept awake during uploads (Wake Lock API, where supported).
 
 ### Browsing and downloading
-- Photos grouped by month (taken date from EXIF / video metadata), a full-screen viewer with zoom and swipe.
+- Two album views: a **grid** of thumbnails, or a **list** with small thumbnails and details next to each item
+  (size, dimensions, duration, Live/Motion, taken date and camera, uploader and upload time), shown as a
+  table on wide screens.
+- **Sort** by taken date, upload time or file name (natural order: `IMG_2` before `IMG_10`), ascending or
+  descending. View and sort choices are remembered on each device.
+- Items grouped by month (taken date from EXIF / video metadata), a full-screen viewer with zoom and swipe
+  that follows the current sort order.
 - Info panel: camera, lens, exposure, date and time zone, GPS (opens Google Maps), uploader, integrity check.
 - Download single originals, a whole album as **ZIP** (stored, no re-compression), or everything with the
   **`mypic-pull`** command-line tool (Windows/macOS/Linux): it mirrors `Group/Album/` folders, downloads in
