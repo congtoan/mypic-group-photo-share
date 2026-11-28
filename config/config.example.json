@@ -1,0 +1,17 @@
+{
+  "domain": "mypic.example.com",
+  "listen_https": ":443",
+  "listen_http": "",
+  "listen_local": "127.0.0.1:8791",
+  "acme_email": "",
+  "s3": {
+    "id": "main",
+    "endpoint": "https://ap-south-1.linodeobjects.com",
+    "region": "ap-south-1",
+    "bucket": "your-bucket",
+    "prefix": "_private/photos/",
+    "workers": 8
+  },
+  "part_size": 16777216,
+  "trash_purge_days": 0
+}

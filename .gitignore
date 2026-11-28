@@ -1,0 +1,21 @@
+# Whitelist: only source, docs and templates are tracked.
+# Never tracked: config/config.json, config/secrets/ (S3 key, links, session key),
+# data/ (database, logs, TLS keys, backups), bin/ (build output).
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/docs/
+!/deploy/
+!/src/
+!/config/
+/config/*
+!/config/config.example.json
+!/config/s3.env.example
+
+# editor / OS / backups anywhere
+*.bak*
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db

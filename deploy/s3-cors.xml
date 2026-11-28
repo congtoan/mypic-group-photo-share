@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bucket CORS for MyPic. Replace the origin with your address (scheme + host, no trailing slash).
+     PUT: browser uploads (single file and multipart parts). GET/HEAD: HEIC decoding reads originals.
+     Apply: s3cmd setcors deploy/s3-cors.xml s3://YOUR-BUCKET -->
+<CORSConfiguration>
+  <CORSRule>
+    <AllowedOrigin>https://mypic.example.com</AllowedOrigin>
+    <AllowedMethod>PUT</AllowedMethod>
+    <AllowedMethod>GET</AllowedMethod>
+    <AllowedMethod>HEAD</AllowedMethod>
+    <AllowedHeader>*</AllowedHeader>
+    <ExposeHeader>ETag</ExposeHeader>
+    <MaxAgeSeconds>3600</MaxAgeSeconds>
+  </CORSRule>
+</CORSConfiguration>

@@ -1,0 +1,22 @@
+[Unit]
+Description=MyPic - group photo share (originals on S3)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=MYPIC_HOME=/opt/mypic
+ExecStart=/opt/mypic/bin/mypic serve
+Restart=on-failure
+RestartSec=5
+# ffmpeg (H.264 copies) runs inside this cgroup too
+MemoryMax=400M
+StandardOutput=append:/opt/mypic/data/mypic.log
+StandardError=append:/opt/mypic/data/mypic.log
+
+# Runs as root by default. To run as a normal user instead, uncomment and make sure
+# that user owns /opt/mypic/config and /opt/mypic/data:
+#User=mypic
+#AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyPic">
+<meta name="theme-color" content="#111">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>MyPic</title>
+<link rel="stylesheet" href="/vendor/lightgallery-bundle.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header id="top">
+  <button id="back" class="icon" hidden aria-label="Quay lại">‹</button>
+  <div id="tWrap"><h1 id="title">MyPic</h1><span id="chip" hidden></span></div>
+  <div id="topActions"></div>
+</header>
+<main id="view"></main>
+
+<div id="selbar" hidden>
+  <span id="selCount">0</span>
+  <button data-act="all">Chọn hết</button>
+  <button data-act="dl">Tải</button>
+  <button data-act="move">Chuyển</button>
+  <button data-act="trash" class="danger">Xóa</button>
+  <button data-act="restore" hidden>Khôi phục</button>
+  <button data-act="purge" class="danger" hidden>Xóa hẳn</button>
+  <button data-act="cancel">Xong</button>
+</div>
+
+<button id="fab" hidden>＋ Tải lên</button>
+<input id="picker" type="file" multiple hidden>
+
+<section id="uploads" hidden>
+  <div id="upHead"><b id="upSummary"></b><button id="upToggle" class="icon">▾</button></div>
+  <div id="upList"></div>
+</section>
+
+<div id="sheet" hidden><div id="sheetBox"></div></div>
+<div id="toast" hidden></div>
+
+<script src="/vendor/lightgallery.min.js"></script>
+<script src="/vendor/lg-zoom.min.js"></script>
+<script src="/vendor/lg-thumbnail.min.js"></script>
+<script src="/vendor/lg-video.min.js"></script>
+<script src="/vendor/lg-fullscreen.min.js"></script>
+<script src="/vendor/exifr.full.umd.js"></script>
+<script src="/vendor/sha256.umd.min.js"></script>
+<script src="/who.js"></script>
+<script src="/heic.js"></script>
+<script src="/meta.js"></script>
+<script src="/upload.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
