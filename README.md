@@ -84,6 +84,10 @@ admin by creating **groups** and sending each group one shareable link.
 - Visitors without a link see an **intro page** (features, groups and permissions, screenshots), with no data.
   The same page is published at **`/introduce/`** for everyone, including people already signed in with a group
   link, so it can be shared freely; it never grants access to any album.
+- Every page carries Open Graph / Twitter card tags with one shared 1200×630 preview image
+  (`web/images/og.jpg`), so links show a rich preview in chat apps and social networks. The absolute image URL is
+  filled in from `domain` in `config.json`. Favicons (SVG, ICO, PNG, Apple touch icon) and `site.webmanifest` for
+  installing to the home screen live in the web root.
 
 ## How it works
 

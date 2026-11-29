@@ -586,6 +586,8 @@ function caption(it) {
 function slideOf(it) {
   const base = { thumb: it.thumb || PIXEL, downloadUrl: it.download, subHtml: caption(it) };
   if (it.kind === 'video') {
+    // khung video theo đúng tỉ lệ của video (mặc định lightGallery là 1280-720, video dọc 9:16 bị thu nhỏ)
+    if (it.width > 0 && it.height > 0) base.lgSize = `${it.width}-${it.height}`;
     return Object.assign(base, {
       video: { source: [{ src: it.view, type: 'video/mp4' }], attributes: { preload: 'metadata', controls: true, playsinline: true } },
       poster: it.thumb || '',

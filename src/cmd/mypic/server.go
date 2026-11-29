@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"log"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -57,6 +59,7 @@ func userFrom(l *Link, r *http.Request) *ctxUser {
 }
 
 func serve() {
+	mime.AddExtensionType(".webmanifest", "application/manifest+json") // bộ favicon (site.webmanifest)
 	loadS3()
 	openDB()
 	go workers()
@@ -76,14 +79,15 @@ func serve() {
 		http.Redirect(w, r, "/introduce/", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("GET /introduce/{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
-		r2 := r.Clone(r.Context())
-		r2.URL.Path = "/landing.html"
-		fileSrv.ServeHTTP(w, r2)
+		serveHTML(w, r, "landing.html")
 	})
 	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// SPA: mọi đường dẫn khác trả app (index.html, app.js, style.css...)
 		if r.URL.Path != "/" && !strings.Contains(r.URL.Path[1:], "/") {
+			if p := r.URL.Path[1:]; p == "landing.html" || p == "index.html" {
+				serveHTML(w, r, p)
+				return
+			}
 			if _, err := fs.Stat(static, r.URL.Path[1:]); err == nil {
 				w.Header().Set("Cache-Control", "no-cache")
 				fileSrv.ServeHTTP(w, r)
@@ -92,16 +96,10 @@ func serve() {
 		}
 		if currentUser(r) == nil {
 			// chưa có link: trang giới thiệu (không chứa dữ liệu nào)
-			w.Header().Set("Cache-Control", "no-cache")
-			r2 := r.Clone(r.Context())
-			r2.URL.Path = "/landing.html"
-			fileSrv.ServeHTTP(w, r2)
+			serveHTML(w, r, "landing.html")
 			return
 		}
-		w.Header().Set("Cache-Control", "no-cache")
-		r2 := r.Clone(r.Context())
-		r2.URL.Path = "/"
-		fileSrv.ServeHTTP(w, r2)
+		serveHTML(w, r, "index.html")
 	}))
 	api(mux)
 	mux.HandleFunc("GET /dl/{file}", needRole("admin", func(w http.ResponseWriter, r *http.Request, u *ctxUser) {
@@ -144,6 +142,26 @@ func serve() {
 	}
 	log.Printf("https://%s (%s)", cfg.Domain, cfg.ListenHTTPS)
 	log.Fatal(srv.ListenAndServeTLS("", ""))
+}
+
+// serveHTML trả trang HTML nhúng, thay %ORIGIN% bằng địa chỉ gốc của site:
+// thẻ og:image (ảnh khi chia sẻ lên mạng xã hội) cần URL tuyệt đối.
+func serveHTML(w http.ResponseWriter, r *http.Request, name string) {
+	b, err := webFS.ReadFile("web/" + name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	origin := "https://" + cfg.Domain
+	if cfg.Domain == "" {
+		origin = "http://" + r.Host
+		if r.TLS != nil {
+			origin = "https://" + r.Host
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(bytes.ReplaceAll(b, []byte("%ORIGIN%"), []byte(origin)))
 }
 
 func cacheLong(h http.Handler) http.Handler {

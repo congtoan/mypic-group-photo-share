@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"><rdf:Description><dc:creator>RealFaviconGenerator</dc:creator><dc:source>https://realfavicongenerator.net</dc:source></rdf:Description></rdf:RDF></metadata><title>MyPic</title><defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9f0a"></stop>
+      <stop offset="0.52" stop-color="#bf5af2"></stop>
+      <stop offset="1" stop-color="#0a84ff"></stop>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7c2"></stop>
+      <stop offset="1" stop-color="#ffffff"></stop>
+    </linearGradient>
+  </defs><rect width="512" height="512" rx="116" fill="url(#bg)"></rect><rect x="150" y="92" width="250" height="250" rx="40" fill="#ffffff" fill-opacity="0.45" transform="rotate(12 275 217)"></rect><g transform="rotate(-6 236 286)">
+    <rect x="96" y="146" width="280" height="280" rx="44" fill="#ffffff"></rect>
+    <rect x="126" y="176" width="220" height="220" rx="26" fill="url(#sky)"></rect>
+    <circle cx="290" cy="228" r="28" fill="#ff9f0a"></circle>
+    <path d="M126 350 L196 268 L250 330 L282 296 L346 362 L346 370 Q346 396 320 396 L152 396 Q126 396 126 370 Z" fill="#7b4dd6"></path>
+  </g></svg>
