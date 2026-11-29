@@ -105,23 +105,38 @@ function pickAlbum(title) {
   });
 }
 
-// "Bạn tên gì?": lưu trên máy này, gửi kèm mọi request (tên người gửi ảnh)
-function askName(first) {
+// Biệt danh: tự tạo lần đầu (who.js), không bắt nhập. Đổi khi muốn: bấm tên trên thanh trên cùng hoặc menu ⋯.
+function showMe() {
+  const b = $('#me');
+  b.textContent = '👤 ' + WHO.name;
+  b.hidden = false;
+}
+$('#me').onclick = () => editName();
+
+function editName() {
   return new Promise(res => {
-    if (first) $('#sheet').dataset.lock = '1';
-    sheet(`<h3>${first ? 'Chào bạn! ' : ''}Bạn tên gì?</h3>
-      <p class="muted">Tên này hiện cạnh ảnh bạn gửi lên${S.me.group_name ? ` trong group <b>${esc(S.me.group_name)}</b>` : ''}. Chỉ lưu trên máy này.</p>
-      <input id="nIn" value="${esc(WHO.name)}" maxlength="40" autocomplete="nickname" placeholder="vd. Minh Anh">
-      <div class="row">${first ? '' : '<button id="nNo">Hủy</button>'}<button id="nOk" class="primary">OK</button></div>`, b => {
-      const i = b.querySelector('#nIn'); setTimeout(() => i.focus(), 50);
-      const ok = () => {
+    sheet(`<h3>Tên hiển thị của bạn</h3>
+      <p class="muted">Tên này hiện cạnh ảnh bạn gửi lên (cả các ảnh đã gửi trước đó). Chỉ lưu trên trình duyệt này,
+      không cần tài khoản. Đổi tên không ảnh hưởng tới ảnh của bạn.</p>
+      <input id="nIn" value="${esc(WHO.name)}" maxlength="40" autocomplete="nickname">
+      <div class="row"><button id="nRnd" title="Tên ngẫu nhiên khác">🎲 Tên khác</button><span style="flex:1"></span>
+        <button id="nNo">Hủy</button><button id="nOk" class="primary">Lưu</button></div>`, b => {
+      const i = b.querySelector('#nIn');
+      b.querySelector('#nRnd').onclick = () => { i.value = WHO.generate(); };
+      const ok = async () => {
         const v = i.value.trim().slice(0, 40);
-        if (!v) return toast('Nhập tên của bạn');
-        WHO.name = v; delete $('#sheet').dataset.lock; closeSheet(); res(v);
+        if (!v) return toast('Tên không được để trống');
+        closeSheet();
+        if (v === WHO.name) return res(null);
+        WHO.name = v; showMe();
+        try { S.me = await get('/api/me'); } catch (e) {} // request mang tên mới: server cập nhật biệt danh
+        toast('Đã đổi tên thành ' + v);
+        if (S.view === 'album' || S.view === 'trash') route();
+        res(v);
       };
       b.querySelector('#nOk').onclick = ok;
       i.onkeydown = e => { if (e.key === 'Enter') ok(); };
-      const no = b.querySelector('#nNo'); if (no) no.onclick = () => { closeSheet(); res(null); };
+      b.querySelector('#nNo').onclick = () => { closeSheet(); res(null); };
     });
   });
 }
@@ -243,18 +258,20 @@ function mainMenu() {
   sheet(`<h3>${esc(WHO.name || S.me.name)}</h3>
     <p class="muted">${admin ? 'Quản trị' : esc(S.me.group_name) + ' · ' + (w ? 'thành viên' : 'chỉ xem')}</p>
     <div class="pickList">
-      <button id="mName">Đổi tên hiển thị${WHO.name ? ': ' + esc(WHO.name) : ''}</button>
+      <button id="mName">👤 Đổi tên hiển thị: ${esc(WHO.name)}</button>
       ${w ? `<button id="mPicker">Cách chọn file: ${localStorage.pickerMode === 'any' ? 'Mọi loại file' : 'Thư viện ảnh'}</button>` : ''}
       ${admin ? '<button id="mAdmins">🔑 Link quản trị</button><button id="mTools">Công cụ tải hàng loạt về PC</button>' : ''}
       ${w && !admin ? `<button id="mTrash">Thùng rác của bạn (${S.trash})</button>` : ''}
+      <button id="mIntro">ℹ️ Giới thiệu MyPic</button>
       <button id="mOut">Đăng xuất</button>
     </div>`, b => {
     const on = (id, fn) => { const x = b.querySelector(id); if (x) x.onclick = () => { closeSheet(); fn(); }; };
-    on('#mName', async () => { if (await askName(false)) { toast('Đã đổi tên'); S.me = await get('/api/me'); } });
+    on('#mName', () => editName());
     on('#mPicker', () => { localStorage.pickerMode = localStorage.pickerMode === 'any' ? '' : 'any'; toast('Đã đổi cách chọn file'); });
     on('#mAdmins', () => location.hash = '/links/0');
     on('#mTools', () => location.hash = '/tools');
     on('#mTrash', () => location.hash = '/trash');
+    on('#mIntro', () => location.href = '/introduce/');
     on('#mOut', () => location.href = '/logout');
   });
 }
@@ -679,7 +696,6 @@ function infoSheet(it) {
 
 $('#fab').onclick = async () => {
   if (!canWrite()) return;
-  if (!isAdmin() && !WHO.name && !await askName(true)) return;
   let aid = S.view === 'album' && S.album ? S.album.id : null;
   if (!aid) { aid = await pickAlbum('Tải lên vào album'); if (!aid) return; }
   HEIC.preload(); // nạp sẵn libheif lúc rảnh (không phải Safari)
@@ -761,7 +777,6 @@ async function readEntries(entries) {
 }
 
 async function startUpload(files) {
-  if (!isAdmin() && !WHO.name && !await askName(true)) return;
   let aid = S.view === 'album' && S.album ? S.album.id : null;
   if (!aid) { aid = await pickAlbum(`Tải ${files.length} file lên album`); if (!aid) return; }
   HEIC.preload();
@@ -828,7 +843,7 @@ async function showLinks(gid) {
       <div class="lkb"><button data-lk="share" data-u="${esc(l.url)}" data-n="${esc(l.name)}">Chia sẻ / sao chép</button>
       ${l.name === r.me ? '' : `<button class="danger" data-lk="del" data-n="${esc(l.name)}">Thu hồi</button>`}</div></div>`).join('');
   $('#view').innerHTML = `<div class="doc">${gid
-    ? `<p class="muted">Gửi link cho nhóm <b>${esc(g.name)}</b>. Cả nhóm dùng chung 1 link; lần đầu mở, mỗi người được hỏi tên.<br>
+    ? `<p class="muted">Gửi link cho nhóm <b>${esc(g.name)}</b>. Cả nhóm dùng chung 1 link. Không cần đăng ký: mỗi người tự có một biệt danh ngẫu nhiên (vd. Happy Fox), đổi được bất cứ lúc nào.<br>
        <b>Thành viên</b>: xem, upload, tạo / đổi tên album, chuyển ảnh, chỉ xóa ảnh của mình.<br><b>Chỉ xem</b>: xem và tải về.<br>
        Thu hồi link thì người đang dùng mất quyền ngay.</p>`
     : '<p class="muted">Link quản trị có toàn quyền với mọi group. Chỉ giữ cho bạn.</p>'}
@@ -892,6 +907,7 @@ function newLinkSheet(gid, g) {
 (async () => {
   try { S.me = await get('/api/me'); } catch (e) { $('#view').innerHTML = '<p class="empty">Bạn cần mở bằng link được chia sẻ.</p>'; return; }
   if (!isAdmin()) setChip({ name: S.me.group_name, color: S.me.color });
-  if (S.me.role === 'member' && !WHO.name) { await askName(true); S.me = await get('/api/me'); }
+  showMe();
+  if (WHO.fresh && !isAdmin()) toast(`Xin chào, ${WHO.name}! Bấm vào tên trên cùng nếu muốn đổi.`, 5000);
   route();
 })();

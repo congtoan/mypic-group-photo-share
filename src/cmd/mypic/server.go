@@ -71,6 +71,16 @@ func serve() {
 	})
 	mux.Handle("GET /vendor/", cacheLong(fileSrv))
 	mux.Handle("GET /images/", cacheLong(fileSrv))
+	// trang giới thiệu dạng bài viết: ai cũng xem được (kể cả người đã vào bằng link), để chia sẻ
+	mux.HandleFunc("GET /introduce", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/introduce/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /introduce/{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = "/landing.html"
+		fileSrv.ServeHTTP(w, r2)
+	})
 	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// SPA: mọi đường dẫn khác trả app (index.html, app.js, style.css...)
 		if r.URL.Path != "/" && !strings.Contains(r.URL.Path[1:], "/") {
@@ -81,10 +91,11 @@ func serve() {
 			}
 		}
 		if currentUser(r) == nil {
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write([]byte(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;padding:2em">` +
-				`<h2>MyPic</h2><p>Bạn cần mở bằng link được chia sẻ.</p></body>`))
+			// chưa có link: trang giới thiệu (không chứa dữ liệu nào)
+			w.Header().Set("Cache-Control", "no-cache")
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/landing.html"
+			fileSrv.ServeHTTP(w, r2)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-cache")
@@ -200,7 +211,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	l := findLink(func(l Link) bool { return subtle.ConstantTimeCompare([]byte(l.Token), []byte(tok)) == 1 })
 	if l == nil {
 		time.Sleep(time.Second)
-		http.Error(w, "link không hợp lệ hoặc đã bị thu hồi", http.StatusForbidden)
+		http.Redirect(w, r, "/?link=invalid", http.StatusFound) // trang giới thiệu báo link sai / đã thu hồi
 		return
 	}
 	// tên link có thể có dấu tiếng Việt: mã hóa để cookie chỉ có ký tự ASCII
@@ -267,6 +278,7 @@ func needRole(role string, h authedHandler) http.HandlerFunc {
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		}
+		rememberNickname(u)
 		h(w, r, u)
 	}
 }

@@ -172,7 +172,8 @@ As admin (UI labels are in Vietnamese; the original label is shown in quotes):
 2. Open the group, **⋯ → "Link của group" → "＋ Link mới"**, choose **"Thành viên"** (member) or
    **"Chỉ xem"** (view only), then **"Chia sẻ / sao chép"** (share / copy) and send it to the group.
    One link is shared by the whole group.
-3. Members open the link, type their name once ("Bạn tên gì?"), create albums and upload ("＋ Tải lên").
+3. Members open the link and land directly in their group. Each browser gets a random nickname (e.g. "Happy Fox");
+   tapping it at the top changes it. They create albums and upload ("＋ Tải lên", or drag and drop on a computer).
 4. **⋯ → "Link quản trị"** manages links with full rights (keep them to yourself).
 5. **⋯ → "Công cụ tải hàng loạt về PC"** offers `mypic-pull` to download everything to a PC.
 
@@ -258,7 +259,9 @@ The database schema is created on start. Uploads in progress resume when users p
 | Delete permanently | ✓ | | |
 | View, download, ZIP | ✓ | ✓ | ✓ |
 
-"Own uploads" are recognised by a random device id kept in the browser. If a member clears the browser data or
+"Own uploads" are recognised by an anonymous id kept in the browser (localStorage `mpDevice`), separate from the
+nickname (`mpName`, editable; the latest nickname per id is kept in the `people` table and shown on all of that
+person's uploads). Neither is a login: access is decided only by the share link. If a member clears the browser data or
 switches phones, the admin can still delete their older photos.
 
 ### Background jobs

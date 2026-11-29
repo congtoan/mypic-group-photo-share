@@ -323,6 +323,7 @@ func apiItems(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		jsonErr(w, 500, err.Error())
 		return
 	}
+	applyNicknames(items) // hiện biệt danh mới nhất của người gửi
 	byID := map[string]*Item{}
 	for _, it := range items {
 		byID[it.ID] = it

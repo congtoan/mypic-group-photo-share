@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<meta name="description" content="MyPic · Shared Moments. Original Quality — nơi các nhóm bạn, gia đình gửi và xem ảnh, video gốc từ điện thoại.">
+<title>MyPic · Shared Moments. Original Quality</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root { --bg:#0f0f10; --fg:#f2f2f2; --mut:#a1a1a6; --card:#1c1c1e; --line:#2c2c2e; --acc:#0a84ff;
+  --c1:#ff9f0a; --c2:#30d158; --c3:#0a84ff; --c4:#bf5af2; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+a { color:var(--acc); }
+.wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+header.top { display:flex; align-items:center; gap:10px; padding:18px 0; }
+header.top img { width:36px; height:36px; border-radius:9px; }
+header.top b { font-size:20px; }
+header.top span { color:var(--mut); font-size:14px; }
+.hero { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; padding:30px 0 50px; }
+.hero h1 { font-size:46px; line-height:1.1; margin:0 0 10px; letter-spacing:-.5px; }
+.tag { font-size:22px; font-weight:600; margin:0 0 18px;
+  background:linear-gradient(90deg,var(--c1),var(--c4) 55%,var(--c3)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lead { font-size:18px; color:#d1d1d6; margin:0 0 22px; }
+.notice { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:#d1d1d6; }
+.notice b { color:var(--fg); }
+.notice.err { border-color:#ff453a; }
+.shots { position:relative; height:520px; }
+.shots img { position:absolute; width:230px; border-radius:22px; border:6px solid #2a2a2c; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.shots img:nth-child(1) { left:0; top:30px; transform:rotate(-4deg); }
+.shots img:nth-child(2) { right:0; top:0; transform:rotate(3deg); z-index:2; }
+section { padding:46px 0; border-top:1px solid var(--line); }
+h2 { font-size:30px; margin:0 0 8px; }
+.sub { color:var(--mut); margin:0 0 26px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+.card { background:var(--card); border-radius:16px; padding:18px; }
+.card .ic { font-size:26px; }
+.card h3 { margin:6px 0 4px; font-size:17px; }
+.card p { margin:0; color:var(--mut); font-size:14.5px; }
+/* sơ đồ group */
+.org { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
+.admin { background:var(--card); border-radius:16px; padding:16px 18px; text-align:center; min-width:170px; }
+.admin .ic { font-size:30px; }
+.groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+.grp { background:var(--card); border-radius:16px; padding:14px 16px; border-top:5px solid var(--gc); }
+.grp h4 { margin:0 0 8px; font-size:17px; }
+.grp .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--gc); margin-right:6px; }
+.pill { display:inline-block; font-size:12.5px; padding:2px 9px; border-radius:20px; margin:2px 4px 2px 0; background:#2c2c2e; }
+.pill.m { background:rgba(48,209,88,.18); color:#7ee29a; }
+.pill.v { background:rgba(10,132,255,.18); color:#7db9ff; }
+.grp ul { margin:8px 0 0; padding-left:18px; color:var(--mut); font-size:14px; }
+table { width:100%; border-collapse:collapse; margin-top:22px; font-size:15px; }
+th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--mut); font-weight:600; }
+td.y { color:#7ee29a; } td.n { color:#6e6e73; }
+.steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; counter-reset:s; }
+.step { background:var(--card); border-radius:16px; padding:18px 18px 18px 58px; position:relative; }
+.step::before { counter-increment:s; content:counter(s); position:absolute; left:16px; top:16px; width:30px; height:30px; border-radius:50%;
+  background:var(--acc); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.step h3 { margin:0 0 4px; font-size:16px; } .step p { margin:0; color:var(--mut); font-size:14.5px; }
+.gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:18px; }
+.gallery figure { margin:0; }
+.gallery img { width:100%; border-radius:16px; border:1px solid var(--line); display:block; background:var(--card); }
+.gallery figcaption { color:var(--mut); font-size:14px; margin-top:8px; }
+.wide img { border-radius:14px; border:1px solid var(--line); width:100%; display:block; }
+.wide figcaption { color:var(--mut); font-size:14px; margin-top:8px; }
+details { background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+summary { cursor:pointer; font-weight:600; }
+details p { color:#d1d1d6; margin:10px 0 0; }
+footer { padding:30px 0 50px; color:var(--mut); font-size:14px; border-top:1px solid var(--line); text-align:center; }
+@media (max-width:820px) {
+  .hero { grid-template-columns:1fr; gap:20px; padding-top:10px; }
+  .hero h1 { font-size:36px; }
+  .shots { height:430px; max-width:420px; margin:0 auto; width:100%; }
+  .shots img { width:190px; }
+  .org { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="/icon.png" alt=""><b>MyPic</b></header>
+
+  <div class="hero">
+    <div>
+      <h1>Ảnh của cả nhóm,<br>giữ nguyên bản gốc.</h1>
+      <p class="tag">Shared Moments. Original Quality</p>
+      <p class="lead">MyPic là nơi các nhóm bạn, lớp học, gia đình gửi và xem chung ảnh, video <b>đúng chất lượng gốc</b>
+        từ điện thoại: ảnh HEIC của iPhone, Live Photo, Motion Photo của Android, video dài. Không cần cài app, không cần tài khoản.</p>
+      <div class="notice" id="notice">🔒 <b>Đây là không gian riêng tư.</b> Để vào, bạn cần <b>link</b> do người quản trị gửi cho nhóm của bạn.
+        Mở đúng link đó trên điện thoại hoặc máy tính là dùng được ngay.</div>
+    </div>
+    <div class="shots">
+      <img src="/images/landing/album.jpg" alt="Album ảnh của một group, có ảnh Live Photo">
+      <img src="/images/landing/viewer.jpg" alt="Đang phát Live Photo">
+    </div>
+  </div>
+
+  <section>
+    <h2>Tính năng</h2>
+    <p class="sub">Mọi thứ cần để cả nhóm gom ảnh về một chỗ, mà không làm mất chất lượng.</p>
+    <div class="cards">
+      <div class="card"><div class="ic">💎</div><h3>Ảnh gốc, nguyên từng byte</h3><p>File đi thẳng từ máy bạn lên kho lưu trữ, không nén lại. Sau khi gửi, hệ thống đọc lại và đối chiếu mã SHA-256 để chắc chắn file giống hệt bản gốc.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>Ảnh HEIC của iPhone</h3><p>Xem được trên cả Chrome, Firefox, Edge, không chỉ Safari. Trình duyệt tự giải mã khi cần và lưu bản xem để lần sau mở ngay.</p></div>
+      <div class="card"><div class="ic">◉</div><h3>Live Photo &amp; Motion Photo</h3><p>Ảnh động của iPhone (HEIC + MOV) và Motion Photo của Google, Samsung, Xiaomi hiện nhãn LIVE. Bấm LIVE hoặc nhấn giữ để phát.</p></div>
+      <div class="card"><div class="ic">🎬</div><h3>Video, kể cả rất lớn</h3><p>MOV, MP4, HEVC, H.264, tới 50 GB. Tự chia nhỏ khi gửi, mất mạng thì gửi tiếp phần còn lại.</p></div>
+      <div class="card"><div class="ic">👥</div><h3>Group riêng cho từng nhóm</h3><p>Mỗi nhóm một group, một màu, một link. Người trong group chỉ thấy album của group mình.</p></div>
+      <div class="card"><div class="ic">🦊</div><h3>Không cần đăng ký</h3><p>Mở link là dùng. Mỗi người được tự đặt một biệt danh dễ thương như “Happy Fox”, muốn đổi lúc nào cũng được.</p></div>
+      <div class="card"><div class="ic">🖱️</div><h3>Kéo thả cả thư mục</h3><p>Trên máy tính, kéo ảnh, video hoặc cả thư mục thả vào trang là gửi. Trên điện thoại, chọn từ thư viện ảnh.</p></div>
+      <div class="card"><div class="ic">🗂️</div><h3>Xem kiểu lưới hoặc danh sách</h3><p>Sắp xếp theo ngày chụp, thời gian gửi hoặc tên file. Xem thông tin máy chụp, ống kính, vị trí, người gửi.</p></div>
+      <div class="card"><div class="ic">⬇️</div><h3>Tải về dễ dàng</h3><p>Tải từng file gốc, cả album dạng .zip, hoặc dùng công cụ tải toàn bộ về máy tính theo thư mục Group/Album.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Group, album và link riêng</h2>
+    <p class="sub">Người quản trị tạo group cho từng nhóm và gửi cho mỗi nhóm link riêng. Mỗi group là một không gian tách biệt.</p>
+    <div class="org">
+      <div class="admin"><div class="ic">🔑</div><b>Quản trị</b><br><span style="color:var(--mut);font-size:14px">tạo group, tạo và thu hồi link, thấy tất cả</span></div>
+      <div class="groups">
+        <div class="grp" style="--gc:var(--c1)"><h4><span class="dot"></span>Lớp 12A</h4>
+          <span class="pill m">🔗 link Thành viên</span><span class="pill v">🔗 link Chỉ xem</span>
+          <ul><li>Đà Lạt 2026</li><li>Họp lớp</li><li>Kỷ yếu</li></ul></div>
+        <div class="grp" style="--gc:var(--c2)"><h4><span class="dot"></span>Gia đình</h4>
+          <span class="pill m">🔗 link Thành viên</span>
+          <ul><li>Tết 2026</li><li>Sinh nhật bé Na</li></ul></div>
+        <div class="grp" style="--gc:var(--c3)"><h4><span class="dot"></span>CLB Chạy bộ</h4>
+          <span class="pill m">🔗 link Thành viên</span><span class="pill v">🔗 link Chỉ xem</span>
+          <ul><li>Giải 10K</li></ul></div>
+      </div>
+    </div>
+    <table>
+      <tr><th></th><th>Quản trị</th><th>Thành viên</th><th>Chỉ xem</th></tr>
+      <tr><td>Xem, tải về (cả album .zip)</td><td class="y">mọi group</td><td class="y">group của mình</td><td class="y">group của mình</td></tr>
+      <tr><td>Gửi ảnh, video</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+      <tr><td>Tạo, đổi tên album; chuyển ảnh giữa album</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+      <tr><td>Xóa vào thùng rác, khôi phục</td><td class="y">mọi ảnh</td><td class="y">ảnh mình gửi</td><td class="n">—</td></tr>
+      <tr><td>Xóa hẳn; tạo group; tạo / thu hồi link</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+    </table>
+    <p class="sub" style="margin-top:14px">Cả nhóm dùng chung một link. Thu hồi link thì người đang dùng link đó mất quyền ngay.
+      Xóa group thì album được cất vào khu Lưu trữ chỉ quản trị thấy, không mất ảnh.</p>
+  </section>
+
+  <section>
+    <h2>Bắt đầu thế nào?</h2>
+    <p class="sub">Không cần cài đặt hay tạo tài khoản.</p>
+    <div class="steps">
+      <div class="step"><h3>Nhận link</h3><p>Người quản trị gửi link của group qua Zalo, Messenger… Mỗi group có link riêng.</p></div>
+      <div class="step"><h3>Mở link</h3><p>Trên điện thoại hoặc máy tính. Bạn vào thẳng các album của group, có sẵn một biệt danh ngẫu nhiên.</p></div>
+      <div class="step"><h3>Xem và gửi ảnh</h3><p>Bấm “＋ Tải lên” hoặc kéo thả vào trang. Bấm vào tên của bạn trên cùng để đổi biệt danh.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hình ảnh</h2>
+    <p class="sub">Ảnh chụp từ bản demo, dữ liệu minh họa.</p>
+    <figure class="wide" style="margin:0 0 22px"><img src="/images/landing/desktop.jpg" alt="Xem dạng danh sách trên máy tính, đang kéo thả file" loading="lazy">
+      <figcaption>Trên máy tính: xem dạng danh sách có thông tin chi tiết, kéo thả file hoặc cả thư mục để gửi.</figcaption></figure>
+    <div class="gallery">
+      <figure><img src="/images/landing/groups.jpg" alt="" loading="lazy"><figcaption>Quản trị: các group, mỗi group một màu.</figcaption></figure>
+      <figure><img src="/images/landing/album.jpg" alt="" loading="lazy"><figcaption>Album có ảnh, video và Live Photo.</figcaption></figure>
+      <figure><img src="/images/landing/viewer.jpg" alt="" loading="lazy"><figcaption>Đang phát Live Photo.</figcaption></figure>
+      <figure><img src="/images/landing/list.jpg" alt="" loading="lazy"><figcaption>Dạng danh sách, sắp xếp theo ý muốn.</figcaption></figure>
+      <figure><img src="/images/landing/info.jpg" alt="" loading="lazy"><figcaption>Thông tin ảnh: máy chụp, vị trí, người gửi.</figcaption></figure>
+      <figure><img src="/images/landing/name.jpg" alt="" loading="lazy"><figcaption>Biệt danh tự tạo, đổi được bất cứ lúc nào.</figcaption></figure>
+      <figure><img src="/images/landing/links.jpg" alt="" loading="lazy"><figcaption>Quản trị: link Thành viên và Chỉ xem của một group.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Câu hỏi thường gặp</h2>
+    <details><summary>Ảnh có bị nén hay giảm chất lượng không?</summary>
+      <p>Không. File được gửi nguyên bản và kiểm tra lại từng byte. Ảnh nhỏ hiển thị trong lưới chỉ là bản xem trước; tải về luôn là file gốc.</p></details>
+    <details><summary>Người ở nhóm khác có xem được ảnh của nhóm tôi không?</summary>
+      <p>Không. Link của group nào chỉ mở được album của group đó. Ảnh nằm trong kho lưu trữ riêng tư, chỉ truy cập được qua MyPic.</p></details>
+    <details><summary>Tôi có phải tạo tài khoản không? Biệt danh để làm gì?</summary>
+      <p>Không cần tài khoản. Trình duyệt của bạn được gán một biệt danh ngẫu nhiên (ví dụ “Curious Panda”) để mọi người biết ai gửi ảnh nào.
+      Bạn đổi tên bất cứ lúc nào bằng cách bấm vào tên của mình trên cùng; các ảnh đã gửi cũng hiện tên mới.</p></details>
+    <details><summary>Đổi điện thoại hay xóa dữ liệu trình duyệt thì sao?</summary>
+      <p>Ảnh vẫn còn nguyên. Chỉ là trình duyệt mới được coi là một người dùng mới, nên bạn không tự xóa được các ảnh cũ nữa; người quản trị có thể làm giúp.</p></details>
+    <details><summary>Link bị lộ ra ngoài thì sao?</summary>
+      <p>Người quản trị thu hồi link đó và gửi link mới cho nhóm. Link cũ hết tác dụng ngay lập tức.</p></details>
+  </section>
+
+  <footer>MyPic · ảnh và video gốc cho từng nhóm<br>
+    <button id="shareIntro" style="margin-top:12px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer">🔗 Chia sẻ trang giới thiệu này</button>
+    <div style="margin-top:6px;font-size:12.5px">Link trang này không cho quyền xem ảnh; chỉ link của group mới mở được album.</div></footer>
+</div>
+<script>
+const notice = document.getElementById('notice');
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+if (/[?&]link=invalid/.test(location.search)) {
+  // link sai hoặc đã thu hồi (server chuyển về đây với ?link=invalid)
+  notice.classList.add('err');
+  notice.innerHTML = '⚠️ <b>Link không hợp lệ hoặc đã bị thu hồi.</b> Hãy xin người quản trị của nhóm gửi lại link mới.';
+} else {
+  // đã vào bằng link (trang /introduce/): mời mở lại app thay vì báo "cần link"
+  fetch('/api/me', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).then(me => {
+    if (!me) return;
+    const where = me.role === 'admin' ? 'với quyền <b>quản trị</b>'
+      : `trong group <b>${escH(me.group_name)}</b> (${me.role === 'viewer' ? 'chỉ xem' : 'thành viên'})`;
+    notice.innerHTML = `✅ Bạn đang dùng MyPic ${where}. <a href="/"><b>Mở MyPic →</b></a>`;
+  }).catch(() => {});
+}
+// chia sẻ trang giới thiệu (không kèm quyền truy cập nào)
+document.getElementById('shareIntro').onclick = async () => {
+  const url = location.origin + '/introduce/';
+  if (navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); alert('Đã sao chép: ' + url); } catch (e) { prompt('Sao chép link này', url); }
+};
+</script>
+</body>
+</html>

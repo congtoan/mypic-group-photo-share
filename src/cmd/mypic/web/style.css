@@ -150,3 +150,9 @@ select { font:inherit; width:100%; padding:10px 12px; border-radius:10px; border
 #drop div { background:#1c1c1e; padding:22px 30px; border-radius:16px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.6); }
 #drop b { display:block; font-size:18px; margin-bottom:4px; }
 #drop small { color:var(--mut); }
+/* biệt danh của người dùng (bấm để đổi) */
+#tSub { display:flex; align-items:center; gap:6px; max-width:100%; min-width:0; }
+#tSub #chip { flex:0 1 auto; }
+#me { font-size:11px; line-height:16px; padding:0 8px; border-radius:8px; background:#2c2c2e; color:var(--mut);
+  max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; }
+#me:hover { color:var(--fg); }

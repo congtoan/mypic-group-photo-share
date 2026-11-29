@@ -1,4 +1,7 @@
-# MyPic – group photo share
+# MyPic
+
+**Shared Moments. Original Quality**
+
 
 A small self-hosted web app where groups of friends and family drop and browse **original, full-quality photos
 and videos**: iPhone **HEIC**, **Live Photos**, Android **Motion Photos**, and large videos. Files go straight
@@ -39,8 +42,9 @@ admin by creating **groups** and sending each group one shareable link.
 - Each group has its own **share links**, made from the admin page and sent via any chat app:
   - **Member**: view, upload, create and rename albums, move photos between albums.
   - **View only**: browse and download.
-- The whole group shares **one link**. On first visit each person is asked **"What's your name?"**; the name is
-  kept on their device and shown next to every photo they upload.
+- The whole group shares **one link**. **No sign-up and no name prompt:** on first visit each browser gets an
+  anonymous identity and a friendly random nickname such as **Happy Fox** or **Curious Panda**, shown next to every
+  photo that person uploads. Tap the name at the top to change it at any time; earlier uploads show the new name too.
 - People in a group see **only their group's albums**. Other groups are invisible.
 - Members can delete (to the trash) and restore **only their own uploads**.
 - Revoking a link locks it out immediately. Deleting a group revokes its links and moves its albums into an
@@ -77,6 +81,9 @@ admin by creating **groups** and sending each group one shareable link.
 - **Daily database backup** to the same bucket, keeping the last 30 copies.
 - Trash with restore. Only the admin can delete permanently.
 - S3 objects are organised by upload month, so no prefix grows without bound (see below).
+- Visitors without a link see an **intro page** (features, groups and permissions, screenshots), with no data.
+  The same page is published at **`/introduce/`** for everyone, including people already signed in with a group
+  link, so it can be shared freely; it never grants access to any album.
 
 ## How it works
 
@@ -110,10 +117,14 @@ an album never copies files.
 | Groups (admin) | Group albums | Album |
 |---|---|---|
 | ![Groups](docs/screenshots/01-groups.jpg) | ![Albums](docs/screenshots/02-albums.jpg) | ![Album](docs/screenshots/03-album.jpg) |
-| **Live Photo playing** | **Photo info** | **"What's your name?"** |
-| ![Viewer](docs/screenshots/04-viewer.jpg) | ![Info](docs/screenshots/05-info.jpg) | ![Name](docs/screenshots/06-name.jpg) |
-| **Group share links** | | |
-| ![Links](docs/screenshots/07-links.jpg) | | |
+| **Live Photo playing** | **Photo info** | **Nickname (auto, editable)** |
+| ![Viewer](docs/screenshots/04-viewer.jpg) | ![Info](docs/screenshots/05-info.jpg) | ![Nickname](docs/screenshots/06-nickname.jpg) |
+| **Group share links** | **List view** | |
+| ![Links](docs/screenshots/07-links.jpg) | ![List](docs/screenshots/08-list.jpg) | |
+
+**On a computer:** list view with details, dragging files in to upload.
+
+![Desktop](docs/screenshots/09-desktop.jpg)
 
 Screenshots use a demo instance with generated images and made-up names.
 
@@ -136,6 +147,15 @@ src/internal/s3/        minimal S3 client (SigV4, presign, multipart)
 config/*.example*       configuration templates
 deploy/                 systemd unit, S3 CORS rules
 docs/                   setup guide, screenshots
+src/cmd/mypic/webtest/  browser-side tests (node:test)
+```
+
+## Tests
+
+```sh
+cd src
+go vet ./... && go test ./...          # server
+node --test cmd/mypic/webtest/*.test.mjs  # nickname / identity logic in the browser
 ```
 
 ## Third-party libraries (bundled in `src/cmd/mypic/web/vendor/`)

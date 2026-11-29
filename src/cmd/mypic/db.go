@@ -66,6 +66,13 @@ CREATE INDEX IF NOT EXISTS albums_group ON albums(group_id);
 CREATE INDEX IF NOT EXISTS items_album ON items(album_id, status);
 CREATE INDEX IF NOT EXISTS items_live ON items(live_id);
 CREATE INDEX IF NOT EXISTS items_fp ON items(filename, size);
+-- biệt danh hiện tại của từng người dùng ẩn danh (id = items.device). Đổi biệt danh chỉ sửa dòng này;
+-- items.uploader giữ tên lúc upload, chỉ dùng khi chưa có dòng ở đây.
+CREATE TABLE IF NOT EXISTS people(
+  device TEXT PRIMARY KEY,
+  nickname TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 `
 
 const archiveName = "Lưu trữ"
