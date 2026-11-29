@@ -708,13 +708,30 @@ $('#fab').onclick = async () => {
   p.dataset.album = aid;
   p.value = '';
   p.click();
+  pickWait(true);
 };
 $('#picker').onchange = e => {
+  pickWait(false);
   const files = [...e.target.files];
-  if (!files.length) return;
+  if (!files.length) return toast('Không nhận được file nào từ thư viện ảnh. Nếu bạn đã chọn rất nhiều video, hãy thử chọn ít hơn.', 6000);
   UP.add(files, +e.target.dataset.album);
   $('#uploads').hidden = false; $('#uploads').classList.remove('min');
+  toast(`Đã nhận ${files.length} file, đang tải lên`);
 };
+$('#picker').addEventListener('cancel', () => pickWait(false)); // bấm Hủy trong thư viện ảnh (Safari 16.4+, Chrome)
+
+// Điện thoại: sau khi bấm ✓ trong thư viện ảnh, iPhone phải chép từng file ra (có khi chuyển định dạng,
+// hoặc tải từ iCloud về trước) rồi trang mới nhận được. Chọn nhiều video lớn có thể mất vài phút mà
+// không có dấu hiệu gì, hoặc iOS bỏ cuộc không báo. Hiện thông báo chờ (nằm dưới thư viện ảnh khi
+// đang chọn, lộ ra khi thư viện đóng lại), tắt khi nhận được file / bấm Hủy / bấm Đóng.
+function pickWait(on) {
+  const b = $('#pickwait');
+  clearTimeout(pickWait.t);
+  if (!on || isDesktop()) { b.hidden = true; return; }
+  b.hidden = false;
+  pickWait.t = setTimeout(() => { b.hidden = true; }, 15 * 60 * 1000);
+}
+$('#pickwaitClose').onclick = () => pickWait(false);
 
 // ---------- kéo thả để upload (máy tính): file lẻ hoặc cả thư mục, thả vào bất kỳ đâu trên trang
 

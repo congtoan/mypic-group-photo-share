@@ -156,3 +156,9 @@ select { font:inherit; width:100%; padding:10px 12px; border-radius:10px; border
 #me { font-size:11px; line-height:16px; padding:0 8px; border-radius:8px; background:#2c2c2e; color:var(--mut);
   max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; }
 #me:hover { color:var(--fg); }
+/* chờ file từ thư viện ảnh (điện thoại) */
+#pickwait { position:fixed; left:10px; right:10px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:45;
+  background:#1c1c1e; border:1px solid #3a3a3c; border-radius:14px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,.6); font-size:14px; }
+#pickwait p { margin:6px 0 0; color:#c7c7cc; }
+#pickwait button { margin-top:10px; padding:6px 14px; }
+@media (min-width:700px) { #pickwait { left:auto; width:420px; } }
