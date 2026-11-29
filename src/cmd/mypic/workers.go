@@ -29,6 +29,7 @@ func workers() {
 			verifyPending()
 			motionPending()
 			playPending()
+			thumbPending()
 			select {
 			case <-verifyKick:
 			case <-time.After(10 * time.Minute):

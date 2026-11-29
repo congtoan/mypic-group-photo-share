@@ -164,6 +164,10 @@ const META = (() => {
       v.src = url;
       await once(v, 'loadedmetadata', 15000);
       const dur = isFinite(v.duration) ? v.duration : 0;
+      // Safari trên iPhone không giải mã khung hình của video ngoài màn hình nếu chưa play:
+      // phát (tắt tiếng) rồi dừng ngay để có khung hình, sau đó mới tua tới 0.5s.
+      try { await Promise.race([v.play(), new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
+      try { v.pause(); } catch (e) {}
       try { await once(v, 'loadeddata', 8000); } catch (e) {}
       v.currentTime = Math.min(0.5, dur / 3 || 0);
       await once(v, 'seeked', 8000);
@@ -171,6 +175,7 @@ const META = (() => {
       const tc = scaleTo(v, w, h, THUMB);
       const thumb = await canvasBlob(tc, 0.8);
       tc.width = tc.height = 0;
+      // không vẽ được (thumb rỗng): để server tạo thumbnail bằng ffmpeg sau khi upload xong
       return { width: w, height: h, duration: dur, thumb, preview: null };
     } catch (e) {
       return { width: v.videoWidth || 0, height: v.videoHeight || 0, duration: isFinite(v.duration) ? v.duration : 0, thumb: null, preview: null };
