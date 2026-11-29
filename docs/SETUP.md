@@ -246,6 +246,10 @@ The database schema is created on start. Uploads in progress resume when users p
 | `s3.workers` | Parallel S3 operations for internal jobs. |
 | `part_size` | Multipart chunk size in bytes (default 16 MiB). Files larger than this are uploaded in parts. |
 | `trash_purge_days` | Delete trashed items permanently after N days. `0` = never (admin purges by hand). |
+| `demo_link` | Optional. Name of a member link (of an open group with a quota) shown publicly as "Try the demo group" on the intro page. Empty = no demo button. |
+
+Group settings (admin, group ⋯ → edit): **storage quota** in GB (0 = unlimited) and **open group** (members may
+delete anyone's uploads; deleting is permanent). A public demo group is an open group with a quota.
 
 ### Roles
 

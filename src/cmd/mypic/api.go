@@ -60,7 +60,7 @@ func b2i(b bool) int {
 func apiMe(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 	gn, gc, _ := groupInfo(u.Group)
 	jsonOut(w, map[string]any{"name": u.Name, "role": u.Role, "person": u.Person, "group": u.Group,
-		"group_name": gn, "color": gc, "part_size": cfg.PartSize})
+		"group_name": gn, "color": gc, "part_size": cfg.PartSize, "demo": cfg.DemoLink != "" && u.Name == cfg.DemoLink})
 }
 
 // ---------- URL đã ký
@@ -87,13 +87,14 @@ func dispo(kind, name string) string {
 
 type itemOut struct {
 	*Item
-	Thumb    string         `json:"thumb,omitempty"`
-	Preview  string         `json:"preview,omitempty"`
-	View     string         `json:"view"`     // file gốc, inline (video phát trực tiếp)
-	Download string         `json:"download"` // file gốc, attachment
-	Live     *liveOut       `json:"live,omitempty"`
-	ExifObj  map[string]any `json:"exif"`
-	Mine     bool           `json:"mine"` // người đang xem được xóa ảnh này
+	Thumb     string         `json:"thumb,omitempty"`
+	Preview   string         `json:"preview,omitempty"`
+	View      string         `json:"view"`     // file gốc, inline (video phát trực tiếp)
+	Download  string         `json:"download"` // file gốc, attachment
+	Live      *liveOut       `json:"live,omitempty"`
+	ExifObj   map[string]any `json:"exif"`
+	Mine      bool           `json:"mine"`       // ảnh do chính người đang xem gửi
+	CanDelete bool           `json:"can_delete"` // được xóa (của mình, hoặc group mở)
 }
 
 type liveOut struct {
@@ -186,9 +187,7 @@ FROM albums a WHERE a.group_id=? ORDER BY a.name COLLATE NOCASE`, g)
 		db.QueryRow(`SELECT COUNT(*) FROM items i JOIN albums a ON a.id=i.album_id
  WHERE a.group_id=? AND i.status='trashed' AND i.live_of='' AND (?=1 OR i.device=?)`, g, b2i(u.admin()), u.Device).Scan(&trash)
 	}
-	gn, gc, ga := groupInfo(g)
-	jsonOut(w, map[string]any{"albums": list, "trash": trash,
-		"group": map[string]any{"id": g, "name": gn, "color": gc, "archive": ga}})
+	jsonOut(w, map[string]any{"albums": list, "trash": trash, "group": groupMeta(g)})
 }
 
 func cleanName(s string) string {
@@ -315,9 +314,8 @@ func apiItems(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		items, err = queryItems(`album_id=? AND status='ready' ORDER BY CASE WHEN taken_at>0 THEN taken_at ELSE created_at END DESC, filename`, aid)
 		var a albumOut
 		db.QueryRow(`SELECT id, group_id, name, created_by FROM albums WHERE id=?`, aid).Scan(&a.ID, &a.GroupID, &a.Name, &a.By)
-		gn, gc, ga := groupInfo(a.GroupID)
 		extra["album"] = a
-		extra["group"] = map[string]any{"id": a.GroupID, "name": gn, "color": gc, "archive": ga}
+		extra["group"] = groupMeta(a.GroupID)
 	}
 	if err != nil {
 		jsonErr(w, 500, err.Error())
@@ -335,6 +333,7 @@ func apiItems(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		}
 		o := out(it)
 		o.Mine = u.canWrite() && u.ownItem(it)
+		o.CanDelete = u.canDelete(it)
 		if it.LiveVideo != "" {
 			v := byID[it.LiveVideo]
 			if v == nil {
@@ -406,6 +405,7 @@ func apiItemsMove(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 }
 
 // Thùng rác: thành viên chỉ xóa / khôi phục được ảnh của mình.
+// Group mở (vd. Demo): xóa được ảnh của bất kỳ ai và xóa là XÓA HẲN khỏi S3, để có chỗ cho ảnh mới.
 func apiItemsTrash(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 	var in struct{ IDs []string }
 	if readJSON(r, &in) != nil {
@@ -414,10 +414,24 @@ func apiItemsTrash(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 	}
 	ids, skipped := u.pickItems(in.IDs, true)
 	now := time.Now().Unix()
+	purged := 0
 	for _, id := range ids {
+		it, err := getItem(id)
+		if err != nil || it.Status != "ready" {
+			continue
+		}
+		if itemGroupOpen(it) {
+			if err := purgeItem(it); err != nil {
+				jsonErr(w, 502, err.Error())
+				return
+			}
+			purged++
+			log.Printf("open-group delete %s %s by %s [%s]", it.ID, it.Filename, u.who(), u.Name)
+			continue
+		}
 		db.Exec(`UPDATE items SET status='trashed', trashed_at=? WHERE id=? AND status='ready'`, now, id)
 	}
-	jsonOut(w, map[string]any{"ok": true, "n": len(ids), "skipped": skipped})
+	jsonOut(w, map[string]any{"ok": true, "n": len(ids), "purged": purged, "skipped": skipped})
 }
 
 func apiItemsRestore(w http.ResponseWriter, r *http.Request, u *ctxUser) {
@@ -553,6 +567,13 @@ func apiUploadInit(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		db.Exec(`DELETE FROM items WHERE id=?`, it.ID) // upload cũ không còn trên S3
 	}
 
+	// giới hạn dung lượng của group (vd. Group Demo 2 GB)
+	if s := groupSettings(g); s.Quota > 0 {
+		if used := groupUsed(g); used+in.Size > s.Quota {
+			jsonErr(w, 413, fmt.Sprintf("Group đã đầy: đang dùng %s / %s. Xóa bớt ảnh, video để có chỗ.", humanBytes(used), humanBytes(s.Quota)))
+			return
+		}
+	}
 	it := &Item{ID: newID(), AlbumID: in.AlbumID, YM: time.Now().Format("2006-01"), Filename: name, Size: in.Size, Mime: in.Mime,
 		LastModified: in.LastModified, Kind: kindOf(in.Mime, name), Uploader: u.who(), Device: u.Device, Link: u.Name, Status: "uploading"}
 	it.S3Key = origKey(it)

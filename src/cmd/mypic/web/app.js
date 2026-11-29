@@ -215,6 +215,8 @@ function groupSheet(g) {
   sheet(`<h3>${g ? 'Sửa group' : 'Group mới'}</h3>
     <label>Tên group<input id="gName" value="${esc(g ? g.name : '')}" placeholder="vd. Lớp 12A" autocomplete="off"></label>
     <label>Màu</label><div class="swatches">${PALETTE.map(c => `<button class="sw${c === color ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+    <label>Giới hạn dung lượng (GB, 0 = không giới hạn)<input id="gQuota" type="number" min="0" step="0.5" value="${g && g.quota ? +(g.quota / 2 ** 30).toFixed(2) : 0}"></label>
+    <label class="chk"><input id="gOpen" type="checkbox"${g && g.open ? ' checked' : ''}> Group mở (vd. Demo công khai): thành viên xóa được ảnh của người khác, xóa là xóa hẳn</label>
     <div class="row"><button id="gNo">Hủy</button><button id="gOk" class="primary">${g ? 'Lưu' : 'Tạo group'}</button></div>`, b => {
     b.querySelectorAll('.sw').forEach(x => x.onclick = () => { color = x.dataset.c; b.querySelectorAll('.sw').forEach(y => y.classList.toggle('on', y === x)); });
     setTimeout(() => b.querySelector('#gName').focus(), 50);
@@ -224,13 +226,23 @@ function groupSheet(g) {
       if (!name) return toast('Nhập tên group');
       closeSheet();
       try {
-        if (g) { await post('/api/groups/update', { id: g.id, name, color }); route(); }
-        else { const r = await post('/api/groups', { name, color }); location.hash = '/g/' + r.id; }
+        const quota_gb = Math.max(0, +b.querySelector('#gQuota').value || 0), open = b.querySelector('#gOpen').checked;
+        if (g) { await post('/api/groups/update', { id: g.id, name, color, quota_gb, open }); route(); }
+        else { const r = await post('/api/groups', { name, color, quota_gb, open }); location.hash = '/g/' + r.id; }
       } catch (e) { toast(e.message); }
     };
   });
 }
 
+// dung lượng đã dùng / giới hạn + ghi chú cho group mở (vd. Demo công khai)
+function groupNote(g) {
+  if (!g || (!g.quota && !g.open)) return '';
+  const pct = g.quota ? Math.min(100, Math.round((g.used || 0) * 100 / g.quota)) : 0;
+  return `<div class="gnote">
+    ${g.quota ? `<div><b>Dung lượng:</b> ${human(g.used || 0)} / ${human(g.quota)}</div><div class="bar"><i style="width:${pct}%;${pct > 90 ? 'background:var(--red)' : ''}"></i></div>` : ''}
+    ${g.open ? `<p>Đây là group mở: ai có link cũng xem, gửi và <b>xóa được ảnh của nhau</b> (xóa là xóa hẳn, để có chỗ cho ảnh mới). Đừng gửi ảnh, video riêng tư.</p>` : ''}
+  </div>`;
+}
 function groupMenu() {
   const g = S.group;
   sheet(`<h3><span class="dot" style="background:${esc(g.color)}"></span>${esc(g.name)}</h3>
@@ -293,7 +305,8 @@ async function showGroup(gid) {
     </a>`).join('');
   const trashHref = isAdmin() ? '#/trash/' + S.group.id : '#/trash';
   $('#view').innerHTML = (cards ? `<div class="albums">${cards}</div>` : `<p class="empty">${w ? 'Chưa có album. Bấm ＋ để tạo album đầu tiên.' : 'Chưa có album nào.'}</p>`)
-    + (w ? `<p class="foot"><a href="${trashHref}">🗑 Thùng rác${isAdmin() ? '' : ' của bạn'} (${S.trash})</a></p>` : '');
+    + groupNote(S.group)
+    + (w && !S.group.open ? `<p class="foot"><a href="${trashHref}">🗑 Thùng rác${isAdmin() ? '' : ' của bạn'} (${S.trash})</a></p>` : '');
   const na = $('#newAlbum');
   if (na) na.onclick = async () => {
     const n = await prompt2('Tên album mới');
@@ -561,10 +574,14 @@ $('#selbar').addEventListener('click', async e => {
       toast('Đã chuyển');
     }
     if (act === 'trash') {
-      const others = ids.filter(id => { const it = S.items.find(i => i.id === id); return it && !it.mine; }).length;
+      const others = ids.filter(id => { const it = S.items.find(i => i.id === id); return it && !it.can_delete; }).length;
       if (others === ids.length) return toast('Bạn chỉ xóa được ảnh do chính bạn gửi lên', 3500);
-      if (!await confirm2(`Chuyển ${ids.length - others} mục vào thùng rác?${others ? ` (${others} mục của người khác sẽ được giữ lại)` : ''}`, 'Xóa', true)) return;
-      const r = await post('/api/items/trash', { ids }); toast('Đã chuyển vào thùng rác' + skippedNote(r), 3500);
+      const open = S.group && S.group.open;
+      const q = open ? `Xóa hẳn ${ids.length - others} mục? Group này không có thùng rác, xóa là mất luôn.`
+        : `Chuyển ${ids.length - others} mục vào thùng rác?${others ? ` (${others} mục của người khác sẽ được giữ lại)` : ''}`;
+      if (!await confirm2(q, open ? 'Xóa hẳn' : 'Xóa', true)) return;
+      const r = await post('/api/items/trash', { ids });
+      toast((r.purged ? `Đã xóa hẳn ${r.purged} mục` : 'Đã chuyển vào thùng rác') + skippedNote(r), 3500);
     }
     if (act === 'restore') { const r = await post('/api/items/restore', { ids }); toast('Đã khôi phục' + skippedNote(r)); }
     if (act === 'purge') {

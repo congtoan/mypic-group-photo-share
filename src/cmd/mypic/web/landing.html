@@ -46,7 +46,15 @@ header.top span { color:var(--mut); font-size:14px; }
 .notice { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:#d1d1d6; }
 .notice b { color:var(--fg); }
 .notice.err { border-color:#ff453a; }
-.shots { position:relative; height:520px; }
+.cta { margin:18px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.btn-demo { display:inline-block; background:linear-gradient(90deg,var(--c1),var(--c4)); color:#fff; font-weight:700; text-decoration:none;
+  padding:13px 22px; border-radius:30px; box-shadow:0 8px 24px rgba(191,90,242,.35); }
+.btn-demo:hover { filter:brightness(1.08); }
+.cta span { color:var(--mut); font-size:14px; }
+.demo-box { background:linear-gradient(135deg,rgba(255,159,10,.12),rgba(191,90,242,.12) 50%,rgba(10,132,255,.12)); border:1px solid var(--line);
+  border-radius:18px; padding:22px 24px; }
+.demo-box ul { margin:10px 0 18px; padding-left:20px; color:#d1d1d6; }
+.demo-box li { margin:4px 0; }.shots { position:relative; height:520px; }
 .shots img { position:absolute; width:230px; border-radius:22px; border:6px solid #2a2a2c; box-shadow:0 20px 60px rgba(0,0,0,.6); }
 .shots img:nth-child(1) { left:0; top:30px; transform:rotate(-4deg); }
 .shots img:nth-child(2) { right:0; top:0; transform:rotate(3deg); z-index:2; }
@@ -110,6 +118,8 @@ footer { padding:30px 0 50px; color:var(--mut); font-size:14px; border-top:1px s
         từ điện thoại: ảnh HEIC của iPhone, Live Photo, Motion Photo của Android, video dài. Không cần cài app, không cần tài khoản.</p>
       <div class="notice" id="notice">🔒 <b>Đây là không gian riêng tư.</b> Để vào, bạn cần <b>link</b> do người quản trị gửi cho nhóm của bạn.
         Mở đúng link đó trên điện thoại hoặc máy tính là dùng được ngay.</div>
+      <p class="cta demo"><a class="btn-demo demo-link" href="%DEMO_URL%">▶ Trải nghiệm Group Demo</a>
+        <span>Không cần link riêng · tối đa %DEMO_QUOTA% · <a href="#demo">xem luật chơi</a></span></p>
     </div>
     <div class="shots">
       <img src="/images/landing/album.jpg" alt="Album ảnh của một group, có ảnh Live Photo">
@@ -162,8 +172,20 @@ footer { padding:30px 0 50px; color:var(--mut); font-size:14px; border-top:1px s
       Xóa group thì album được cất vào khu Lưu trữ chỉ quản trị thấy, không mất ảnh.</p>
   </section>
 
-  <section>
-    <h2>Bắt đầu thế nào?</h2>
+  <section class="demo" id="demo">
+    <h2>Trải nghiệm ngay với Group Demo</h2>
+    <p class="sub">Chưa có link của nhóm? Vào Group Demo công khai để thử mọi tính năng, không cần đăng ký.</p>
+    <div class="demo-box">
+      <ul>
+        <li>Thử tạo album, gửi ảnh, video, ảnh HEIC, Live Photo; xem dạng lưới / danh sách, tải về.</li>
+        <li>Cả group dùng chung tối đa <b>%DEMO_QUOTA%</b>. Đầy rồi thì xóa bớt để có chỗ.</li>
+        <li>Đây là group mở: <b>ai cũng xóa được ảnh của người khác</b>, và xóa là xóa hẳn. Ảnh có thể biến mất bất cứ lúc nào.</li>
+        <li><b>Đừng gửi ảnh, video riêng tư</b>: ai có link Demo cũng xem được.</li>
+      </ul>
+      <a class="btn-demo demo-link" href="%DEMO_URL%">▶ Vào Group Demo</a>
+    </div>
+  </section>
+
     <p class="sub">Không cần cài đặt hay tạo tài khoản.</p>
     <div class="steps">
       <div class="step"><h3>Nhận link</h3><p>Người quản trị gửi link của group qua Zalo, Messenger… Mỗi group có link riêng.</p></div>
@@ -220,9 +242,18 @@ if (/[?&]link=invalid/.test(location.search)) {
     if (!me) return;
     const where = me.role === 'admin' ? 'với quyền <b>quản trị</b>'
       : `trong group <b>${escH(me.group_name)}</b> (${me.role === 'viewer' ? 'chỉ xem' : 'thành viên'})`;
+    window.__me = me;
     notice.innerHTML = `✅ Bạn đang dùng MyPic ${where}. <a href="/"><b>Mở MyPic →</b></a>`;
   }).catch(() => {});
 }
+// Group Demo công khai (server điền link từ cấu hình; không có thì ẩn)
+const DEMO = '%DEMO_URL%';
+if (!DEMO.startsWith('/k/')) document.querySelectorAll('.demo').forEach(e => e.remove());
+// đang đăng nhập group khác: mở Demo sẽ thay phiên đăng nhập trên trình duyệt này
+document.querySelectorAll('.demo-link').forEach(a => a.addEventListener('click', ev => {
+  if (window.__me && !window.__me.demo && !confirm('Mở Group Demo sẽ thay phiên đăng nhập hiện tại trên trình duyệt này. Muốn quay lại group của bạn, hãy mở lại link của group đó. Tiếp tục?')) ev.preventDefault();
+}));
+
 // chia sẻ trang giới thiệu (không kèm quyền truy cập nào)
 document.getElementById('shareIntro').onclick = async () => {
   const url = location.origin + '/introduce/';

@@ -62,7 +62,7 @@ func (u *ctxUser) ownItem(it *Item) bool {
 func (u *ctxUser) pickItems(ids []string, own bool) (ok []string, skipped int) {
 	for _, id := range withLive(ids) {
 		it, err := getItem(id)
-		if err != nil || !u.okAlbum(it.AlbumID) || (own && !u.ownItem(it)) {
+		if err != nil || !u.okAlbum(it.AlbumID) || (own && !u.canDelete(it)) {
 			skipped++
 			continue
 		}
@@ -103,6 +103,8 @@ type groupOut struct {
 	Size    int64  `json:"size"`
 	Links   int    `json:"links"`
 	Cover   string `json:"cover,omitempty"`
+	Quota   int64  `json:"quota"` // byte, 0 = không giới hạn
+	Open    bool   `json:"open"`  // group mở: xóa được ảnh của người khác, xóa là xóa hẳn
 }
 
 var palette = []string{"#0a84ff", "#30d158", "#ff9f0a", "#ff375f", "#bf5af2", "#64d2ff", "#ffd60a", "#ac8e68"}
@@ -123,7 +125,7 @@ func apiGroups(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		links[l.Group]++
 	}
 	rows, err := db.Query(`
-SELECT g.id, g.name, g.color, g.archive,
+SELECT g.id, g.name, g.color, g.archive, g.quota, g.open,
   (SELECT COUNT(*) FROM albums a WHERE a.group_id=g.id),
   (SELECT COUNT(*) FROM items i JOIN albums a ON a.id=i.album_id WHERE a.group_id=g.id AND i.status='ready' AND i.live_of=''),
   (SELECT COALESCE(SUM(i.size),0) FROM items i JOIN albums a ON a.id=i.album_id WHERE a.group_id=g.id AND i.status IN ('ready','trashed')),
@@ -139,7 +141,7 @@ FROM grp g ORDER BY g.archive, g.name COLLATE NOCASE`)
 	for rows.Next() {
 		var g groupOut
 		var cover sql.NullString
-		rows.Scan(&g.ID, &g.Name, &g.Color, &g.Archive, &g.Albums, &g.Items, &g.Size, &cover)
+		rows.Scan(&g.ID, &g.Name, &g.Color, &g.Archive, &g.Quota, &g.Open, &g.Albums, &g.Items, &g.Size, &cover)
 		g.Links = links[g.ID]
 		if id, ym, ok := strings.Cut(cover.String, "|"); ok {
 			g.Cover = coverURL(id, ym)
@@ -150,8 +152,12 @@ FROM grp g ORDER BY g.archive, g.name COLLATE NOCASE`)
 }
 
 func apiGroupCreate(w http.ResponseWriter, r *http.Request, u *ctxUser) {
-	var in struct{ Name, Color string }
-	if readJSON(r, &in) != nil || cleanName(in.Name) == "" {
+	var in struct {
+		Name, Color string
+		QuotaGB     float64 `json:"quota_gb"`
+		Open        bool
+	}
+	if readJSON(r, &in) != nil || cleanName(in.Name) == "" || in.QuotaGB < 0 {
 		jsonErr(w, 400, "tên group trống")
 		return
 	}
@@ -160,7 +166,8 @@ func apiGroupCreate(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 		db.QueryRow(`SELECT COUNT(*) FROM grp`).Scan(&n)
 		in.Color = palette[n%len(palette)]
 	}
-	res, err := db.Exec(`INSERT INTO grp(name, color, created_at) VALUES(?, ?, ?)`, cleanName(in.Name), in.Color, time.Now().Unix())
+	res, err := db.Exec(`INSERT INTO grp(name, color, quota, open, created_at) VALUES(?, ?, ?, ?, ?)`, cleanName(in.Name), in.Color,
+		int64(in.QuotaGB*(1<<30)), in.Open, time.Now().Unix())
 	if err != nil {
 		jsonErr(w, 409, "đã có group tên này")
 		return
@@ -174,12 +181,15 @@ func apiGroupUpdate(w http.ResponseWriter, r *http.Request, u *ctxUser) {
 	var in struct {
 		ID          int64
 		Name, Color string
+		QuotaGB     float64 `json:"quota_gb"`
+		Open        bool
 	}
-	if readJSON(r, &in) != nil || cleanName(in.Name) == "" || !reColor.MatchString(in.Color) {
+	if readJSON(r, &in) != nil || cleanName(in.Name) == "" || !reColor.MatchString(in.Color) || in.QuotaGB < 0 {
 		jsonErr(w, 400, "sai dữ liệu")
 		return
 	}
-	if _, err := db.Exec(`UPDATE grp SET name=?, color=? WHERE id=?`, cleanName(in.Name), in.Color, in.ID); err != nil {
+	if _, err := db.Exec(`UPDATE grp SET name=?, color=?, quota=?, open=? WHERE id=? AND archive=0`, cleanName(in.Name), in.Color,
+		int64(in.QuotaGB*(1<<30)), in.Open, in.ID); err != nil {
 		jsonErr(w, 409, "đã có group tên này")
 		return
 	}

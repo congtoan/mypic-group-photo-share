@@ -162,3 +162,9 @@ select { font:inherit; width:100%; padding:10px 12px; border-radius:10px; border
 #pickwait p { margin:6px 0 0; color:#c7c7cc; }
 #pickwait button { margin-top:10px; padding:6px 14px; }
 @media (min-width:700px) { #pickwait { left:auto; width:420px; } }
+/* group mở / giới hạn dung lượng */
+.gnote { margin:4px 12px 0; padding:12px 14px; background:#1c1c1e; border-radius:12px; font-size:13.5px; color:#d1d1d6; }
+.gnote p { margin:8px 0 0; }
+.gnote .bar { margin-top:6px; }
+label.chk { display:flex; gap:8px; align-items:flex-start; color:var(--fg); }
+label.chk input { width:auto; margin-top:3px; }

@@ -47,6 +47,11 @@ admin by creating **groups** and sending each group one shareable link.
   photo that person uploads. Tap the name at the top to change it at any time; earlier uploads show the new name too.
 - People in a group see **only their group's albums**. Other groups are invisible.
 - Members can delete (to the trash) and restore **only their own uploads**.
+- Per-group settings: a **storage quota** (uploads beyond it are refused with a clear message) and **open group**
+  mode, where members may delete anyone's uploads and deleting is permanent, freeing space immediately.
+- **Public demo group:** make an open group with a quota (e.g. 2 GB), create a member link for it and set its name as
+  `demo_link` in `config.json`. The intro page then shows a **"Try the demo group"** button and the demo rules;
+  the link itself is never stored in the source code.
 - Revoking a link locks it out immediately. Deleting a group revokes its links and moves its albums into an
   admin-only **Archive** group, from which albums can be moved to another group.
 

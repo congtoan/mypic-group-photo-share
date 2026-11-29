@@ -161,7 +161,19 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	w.Write(bytes.ReplaceAll(b, []byte("%ORIGIN%"), []byte(origin)))
+	b = bytes.ReplaceAll(b, []byte("%ORIGIN%"), []byte(origin))
+	// link group demo công khai (config demo_link): lấy từ cấu hình, không ghi cứng trong mã nguồn
+	demo, quota := "", "không giới hạn"
+	if cfg.DemoLink != "" {
+		if l := findLink(func(l Link) bool { return l.Name == cfg.DemoLink && l.Role != "admin" }); l != nil {
+			demo = "/k/" + l.Token
+			if q := groupSettings(l.Group).Quota; q > 0 {
+				quota = humanBytes(q)
+			}
+		}
+	}
+	b = bytes.ReplaceAll(b, []byte("%DEMO_QUOTA%"), []byte(quota))
+	w.Write(bytes.ReplaceAll(b, []byte("%DEMO_URL%"), []byte(demo)))
 }
 
 func cacheLong(h http.Handler) http.Handler {

@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS grp(
   name TEXT NOT NULL UNIQUE,
   color TEXT NOT NULL DEFAULT '',
   archive INTEGER NOT NULL DEFAULT 0,
+  quota INTEGER NOT NULL DEFAULT 0, -- giới hạn dung lượng (byte), 0 = không giới hạn
+  open INTEGER NOT NULL DEFAULT 0,  -- group mở (vd. Demo): thành viên xóa được ảnh của nhau, xóa là xóa hẳn
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS albums(
@@ -89,6 +91,8 @@ func openDB() {
 	if _, err := db.Exec(schema); err != nil {
 		log.Fatalf("schema: %v", err)
 	}
+	db.Exec(`ALTER TABLE grp ADD COLUMN quota INTEGER NOT NULL DEFAULT 0`) // database cũ; đã có cột thì lỗi, bỏ qua
+	db.Exec(`ALTER TABLE grp ADD COLUMN open INTEGER NOT NULL DEFAULT 0`)
 	if db.QueryRow(`SELECT id FROM grp WHERE archive=1`).Scan(&archiveGroup) != nil {
 		res, err := db.Exec(`INSERT INTO grp(name, color, archive, created_at) VALUES(?, '#8e8e93', 1, ?)`, archiveName, time.Now().Unix())
 		if err != nil {

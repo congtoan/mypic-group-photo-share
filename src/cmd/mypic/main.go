@@ -35,6 +35,7 @@ type Config struct {
 	S3             s3.Target `json:"s3"`               // bucket, endpoint, region, prefix
 	PartSize       int64     `json:"part_size"`        // byte, mặc định 16 MiB
 	TrashPurgeDays int       `json:"trash_purge_days"` // 0 = không tự xóa hẳn
+	DemoLink       string    `json:"demo_link"`        // tên link công khai của group demo: nút "Trải nghiệm" trên trang giới thiệu (rỗng = không có)
 }
 
 // Secrets: config/secrets/app.json (chmod 600).
