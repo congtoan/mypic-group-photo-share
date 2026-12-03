@@ -224,9 +224,10 @@ function groupSheet(g) {
     b.querySelector('#gOk').onclick = async () => {
       const name = b.querySelector('#gName').value.trim();
       if (!name) return toast('Nhập tên group');
+      // đọc form trước khi closeSheet(): đóng là xóa sạch nội dung form
+      const quota_gb = Math.max(0, +b.querySelector('#gQuota').value || 0), open = b.querySelector('#gOpen').checked;
       closeSheet();
       try {
-        const quota_gb = Math.max(0, +b.querySelector('#gQuota').value || 0), open = b.querySelector('#gOpen').checked;
         if (g) { await post('/api/groups/update', { id: g.id, name, color, quota_gb, open }); route(); }
         else { const r = await post('/api/groups', { name, color, quota_gb, open }); location.hash = '/g/' + r.id; }
       } catch (e) { toast(e.message); }
@@ -876,7 +877,7 @@ async function showLinks(gid) {
   const rows = r.links.map(l => `<div class="lk">
       <div><b>${esc(l.name)}</b>${l.name === r.me ? ' <small>(bạn đang dùng)</small>' : ''}</div>
       <div class="muted">${esc(ROLE_TXT[l.role] || l.role)}</div>
-      <div class="lkb"><button data-lk="share" data-u="${esc(l.url)}" data-n="${esc(l.name)}">Chia sẻ / sao chép</button>
+      <div class="lkb"><button data-lk="copy" data-u="${esc(l.url)}">Sao chép link</button>
       ${l.name === r.me ? '' : `<button class="danger" data-lk="del" data-n="${esc(l.name)}">Thu hồi</button>`}</div></div>`).join('');
   $('#view').innerHTML = `<div class="doc">${gid
     ? `<p class="muted">Gửi link cho nhóm <b>${esc(g.name)}</b>. Cả nhóm dùng chung 1 link. Không cần đăng ký: mỗi người tự có một biệt danh ngẫu nhiên (vd. Happy Fox), đổi được bất cứ lúc nào.<br>
@@ -890,29 +891,25 @@ async function showLinks(gid) {
 $('#view').addEventListener('click', async e => {
   const b = e.target.closest('[data-lk]');
   if (!b) return;
-  if (b.dataset.lk === 'share') return shareLink(b.dataset.n, b.dataset.u);
+  if (b.dataset.lk === 'copy') return toast(await copyText(b.dataset.u) ? 'Đã sao chép link' : 'Trình duyệt không cho sao chép');
   if (b.dataset.lk === 'del') {
     if (!await confirm2(`Thu hồi link "${b.dataset.n}"? Người đang dùng link này sẽ mất quyền truy cập.`, 'Thu hồi', true)) return;
     try { await post('/api/links/delete', { name: b.dataset.n }); toast('Đã thu hồi'); showLinks(S.linksGroup); } catch (err) { toast(err.message); }
   }
 });
 
-async function shareLink(name, url) {
-  if (navigator.share) {
-    try { await navigator.share({ title: 'MyPic - ' + name, text: 'Link xem và gửi ảnh:', url }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(url); toast('Đã sao chép link'); } catch (e) { prompt2('Sao chép link này', url); }
-}
-
-function linkCreated(l) {
-  sheet(`<h3>Đã tạo link "${esc(l.name)}"</h3>
-    <p class="muted">${esc(ROLE_TXT[l.role] || l.role)}${l.group_name ? ' · group <b>' + esc(l.group_name) + '</b>' : ''}</p>
-    <input readonly value="${esc(l.url)}" onclick="this.select()">
-    <div class="row"><button id="lkC">Đóng</button><button id="lkS" class="primary">Chia sẻ / sao chép</button></div>`, b => {
-    b.querySelector('#lkS').onclick = () => shareLink(l.name, l.url);
-    b.querySelector('#lkC').onclick = closeSheet;
-  });
+// trình duyệt cũ / trình duyệt trong app chat không có clipboard API thì dùng execCommand
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const t = document.createElement('textarea');
+  t.value = text; t.readOnly = true;
+  t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.append(t);
+  t.select(); t.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  t.remove();
+  return ok;
 }
 
 function newLinkSheet(gid, g) {
@@ -930,9 +927,9 @@ function newLinkSheet(gid, g) {
       if (!name) return toast('Nhập tên link');
       closeSheet();
       try {
-        const l = await post('/api/links', { name, role: gid ? roleIn.value : 'admin', group_id: gid });
+        await post('/api/links', { name, role: gid ? roleIn.value : 'admin', group_id: gid });
         await showLinks(gid);
-        linkCreated(l);
+        toast('Đã tạo link');
       } catch (err) { toast(err.message); }
     };
   });
